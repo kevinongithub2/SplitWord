@@ -1,4 +1,10 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type MouseEvent,
+} from 'react';
 
 export type PaneSide =
   | 'left'
@@ -7,6 +13,8 @@ export type PaneSide =
   | 'top-right'
   | 'bottom-left'
   | 'bottom-right';
+
+const DOUBLE_TAP_THRESHOLD_MS = 320;
 
 interface WordPaneProps {
   side: PaneSide;
@@ -61,8 +69,11 @@ export function WordPane({
   onClear,
 }: WordPaneProps) {
   const [isEditing, setIsEditing] = useState(false);
+  const [flashId, setFlashId] = useState(0);
+  const [isFlashing, setIsFlashing] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const snapshotRef = useRef<string>(word);
+  const lastTapRef = useRef<number>(0);
 
   const hasContent = word.trim().length > 0;
 
@@ -77,7 +88,31 @@ export function WordPane({
 
   const startEditing = () => {
     snapshotRef.current = word;
+    lastTapRef.current = 0;
+    setIsFlashing(false);
     setIsEditing(true);
+  };
+
+  const triggerFlash = () => {
+    setFlashId((prev) => prev + 1);
+    setIsFlashing(true);
+  };
+
+  const handlePaneClick = (e: MouseEvent<HTMLButtonElement>) => {
+    // Allow single keyboard activation (Enter / Space) to open editing directly
+    if (e.detail === 0) {
+      startEditing();
+      return;
+    }
+
+    const now = Date.now();
+    if (lastTapRef.current > 0 && now - lastTapRef.current <= DOUBLE_TAP_THRESHOLD_MS) {
+      startEditing();
+      return;
+    }
+
+    lastTapRef.current = now;
+    triggerFlash();
   };
 
   const finishEditing = () => {
@@ -106,28 +141,57 @@ export function WordPane({
         compact ? 'p-4 sm:p-6 lg:p-8' : 'p-5 sm:p-8 lg:p-12'
       } ${surfaceClassName}`}
     >
+      {/* Single-tap light-up flash overlay */}
+      {isFlashing && (
+        <div
+          key={flashId}
+          aria-hidden="true"
+          onAnimationEnd={() => setIsFlashing(false)}
+          className="pointer-events-none absolute inset-0 bg-[#FEF08A] animate-pane-flash"
+        />
+      )}
+
+      {/* Full-pane tap target behind header controls when viewing */}
+      {!isEditing && (
+        <button
+          type="button"
+          onClick={handlePaneClick}
+          aria-label={
+            hasContent
+              ? `Double-tap to edit ${label.toLowerCase()} word: ${word}`
+              : `Double-tap to add ${label.toLowerCase()} word`
+          }
+          className="absolute inset-0 z-0 h-full w-full cursor-pointer touch-manipulation select-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-zinc-900"
+        />
+      )}
+
       {/* Quiet unboxed pane header */}
-      <div className="flex min-h-6 items-center justify-end gap-4 shrink-0">
+      <div className="pointer-events-none relative z-10 flex min-h-6 items-center justify-end gap-4 shrink-0">
         {hasContent && (
           <button
             type="button"
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => {
+              lastTapRef.current = 0;
               onClear();
               if (isEditing) {
                 inputRef.current?.focus();
               }
             }}
             aria-label={`Clear ${label.toLowerCase()} word`}
-            className="text-xs font-medium text-zinc-400 transition-colors hover:text-zinc-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 rounded px-1.5 py-0.5 whitespace-nowrap shrink-0"
+            className="pointer-events-auto text-xs font-medium text-zinc-400 transition-colors hover:text-zinc-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 rounded px-1.5 py-0.5 whitespace-nowrap shrink-0"
           >
             Clear
           </button>
         )}
       </div>
 
-      {/* Center click-to-edit word stage */}
-      <div className="flex flex-1 min-h-0 min-w-0 items-center justify-center px-2 py-2 sm:py-4">
+      {/* Center word display / inline editor */}
+      <div
+        className={`relative z-10 flex flex-1 min-h-0 min-w-0 items-center justify-center px-2 py-2 sm:py-4 ${
+          isEditing ? '' : 'pointer-events-none select-none'
+        }`}
+      >
         {isEditing ? (
           <div className="flex w-full max-w-2xl flex-col items-center">
             <input
@@ -148,43 +212,30 @@ export function WordPane({
               )}`}
             />
           </div>
-        ) : (
-          <button
-            type="button"
-            onClick={startEditing}
-            aria-label={
-              hasContent
-                ? `Edit ${label.toLowerCase()} word: ${word}`
-                : `Add ${label.toLowerCase()} word`
-            }
-            className="group flex h-full w-full min-w-0 cursor-text items-center justify-center rounded-xl px-2 py-2 sm:px-4 sm:py-4 text-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900"
+        ) : hasContent ? (
+          <span
+            className={`font-display font-bold tracking-tight text-balance break-words max-w-full text-center text-zinc-900 ${getWordSizeClass(
+              word,
+              compact
+            )}`}
           >
-            {hasContent ? (
-              <span
-                className={`font-display font-bold tracking-tight text-balance break-words max-w-full text-zinc-900 transition-opacity duration-150 group-hover:opacity-75 ${getWordSizeClass(
-                  word,
-                  compact
-                )}`}
-              >
-                {word}
-              </span>
-            ) : (
-              <span
-                className={`font-display font-medium tracking-tight text-zinc-300 transition-colors duration-150 group-hover:text-zinc-500 text-balance ${
-                  compact ? 'text-lg sm:text-2xl' : 'text-2xl sm:text-3xl'
-                }`}
-              >
-                Click to add a word
-              </span>
-            )}
-          </button>
+            {word}
+          </span>
+        ) : (
+          <span
+            className={`font-display font-medium tracking-tight text-zinc-300 text-center text-balance ${
+              compact ? 'text-lg sm:text-2xl' : 'text-2xl sm:text-3xl'
+            }`}
+          >
+            Double-tap to add a word
+          </span>
         )}
       </div>
 
       {/* Quiet inline hint */}
-      <div className="flex justify-center shrink-0">
+      <div className="pointer-events-none relative z-10 flex justify-center shrink-0">
         <span className="text-xs text-zinc-400 select-none">
-          {isEditing ? 'Press Enter to save · Esc to cancel' : 'Click word to edit'}
+          {isEditing ? 'Press Enter to save · Esc to cancel' : 'Double-tap to edit'}
         </span>
       </div>
     </section>
