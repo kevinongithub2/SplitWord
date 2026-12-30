@@ -80,9 +80,11 @@ Encapsulates the interaction, animation, editing, and responsive typography for 
   - Sets `base: './'` so built script, stylesheet, and favicon references work under any GitHub Pages subpath (`https://<user>.github.io/<repo>/`).
   - Uses `import.meta.dirname` for Vite 8 native config loader compatibility.
   - Deduplicates `react`/`react-dom` and pre-bundles core dependencies via `optimizeDeps.include`.
-- **Static Assets (`public/`)**:
+- **Static Assets & iOS Home Screen Support (`public/`, `index.html`)**:
   - `.nojekyll` bypasses Jekyll so dotfiles and Vite asset folders are served verbatim.
-  - `favicon.svg` (linked via `./favicon.svg` in `index.html`) and `favicon.ico` provide crisp icons without 404 requests.
+  - `apple-touch-icon.png` (`180×180`, opaque full-bleed 2×2 warm checkerboard with crisp `#D4D4D8` dividers) is linked via `./apple-touch-icon.png` for iOS Safari Home Screen installation.
+  - `favicon.svg` (linked via `./favicon.svg`) and multi-size `favicon.ico` (`16/32/48px`, linked via `./favicon.ico`) mirror the 2×2 layout with a thin `#18181B` rounded outline for contrast on light browser tab bars.
+  - `index.html` includes iOS standalone tags (`mobile-web-app-capable`, `apple-mobile-web-app-capable`, `apple-mobile-web-app-status-bar-style="default"`, `apple-mobile-web-app-title="SplitWord"`, and `theme-color="#FAFAF9"`).
 - **CI/CD (`.github/workflows/deploy.yml`)**:
   - Runs on pushes to `main`/`master` and manual `workflow_dispatch`.
   - Uses Node.js `22`, runs `npm run lint` (`tsc --noEmit`) before `npm run build`, uploads `./dist`, and deploys via `actions/deploy-pages@v4`.

@@ -23,15 +23,16 @@ SplitWord is a minimal, split-screen word display web app built with React, Type
 │   └── ARCHITECTURE.md            # Technical architecture overview
 ├── public/
 │   ├── .nojekyll                  # Disables Jekyll processing on GitHub Pages
-│   ├── favicon.ico
-│   └── favicon.svg
+│   ├── apple-touch-icon.png       # 180×180 opaque iOS Home Screen icon
+│   ├── favicon.ico                # Multi-size browser favicon (16/32/48px)
+│   └── favicon.svg                # Scalable 2×2 browser favicon
 ├── src/
 │   ├── components/
 │   │   └── WordPane.tsx           # Interactive word panel with tap-flash & inline editor
 │   ├── App.tsx                    # Root layout, top bar controls, state & localStorage sync
 │   ├── index.css                  # Tailwind CSS v4 import, theme tokens & flash keyframes
 │   └── main.tsx                   # React entry point
-├── index.html                     # Document shell, metadata & Google Fonts links
+├── index.html                     # Document shell, iOS standalone meta tags & Google Fonts
 ├── package.json                   # Scripts and dependencies
 ├── tsconfig.json                  # TypeScript configuration
 └── vite.config.ts                 # Vite configuration (`base: './'` for relative asset paths)
@@ -71,6 +72,6 @@ The repository includes `.github/workflows/deploy.yml`, which automatically depl
 2. Installs dependencies (`npm ci --no-audit --no-fund` if `package-lock.json` exists, otherwise `npm install --no-audit --no-fund`).
 3. Runs `npm run lint` for type checking.
 4. Runs `npm run build` to produce static assets with relative paths (`base: './'` in `vite.config.ts`).
-5. Uploads `./dist` (including `public/.nojekyll` and `public/favicon.svg`) and deploys via `actions/deploy-pages@v4`.
+5. Uploads `./dist` (including `public/.nojekyll`, `public/apple-touch-icon.png`, `public/favicon.svg`, and `public/favicon.ico`) and deploys via `actions/deploy-pages@v4`.
 
 For details on component boundaries, state flow, and design decisions, see [ARCHITECTURE.md](./ARCHITECTURE.md).
